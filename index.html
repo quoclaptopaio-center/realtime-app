@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>RT · Realtime Trong Ca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#E9F2FA;
+    --panel:#FFFFFF;
+    --panel-2:#FBFAF6;
+    --line: rgba(28,27,25,0.09);
+    --line-strong: rgba(28,27,25,0.17);
+    --gold:#AD6F28;
+    --gold-dim: rgba(173,111,40,0.10);
+    --gold-ink:#6E4519;
+    --green:#1C9165;
+    --green-dim: rgba(28,145,101,0.10);
+    --coral:#C8433D;
+    --coral-dim: rgba(200,67,61,0.09);
+    --amber:#C4841E;
+    --amber-dim: rgba(196,132,30,0.13);
+    --ink:#221F1B;
+    --ink-dim:#6E665A;
+    --ink-faint:#A79E8F;
+    --font-display:'Manrope',sans-serif;
+    --font-mono:'JetBrains Mono',monospace;
+    --font-body:'Inter',sans-serif;
+    --shadow-sm: 0 1px 2px rgba(34,31,27,0.05);
+    --shadow-md: 0 10px 28px rgba(34,31,27,0.07);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% -6%, rgba(255,255,255,0.55), transparent 42%),
+      radial-gradient(circle at 100% 0%, rgba(28,145,101,0.05), transparent 38%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{ background: var(--gold); color:#fff; }
+  a{color:var(--gold);}
+
+  button, input{ font-family:inherit; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:22px 20px 60px; }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:14px;
+    padding:6px 2px 18px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:22px;
+  }
+  .brand{ display:flex; align-items:center; gap:14px; min-width:0; }
+  .topbar-suite{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .brand-mark{
+    font-family:var(--font-display); font-weight:800; font-size:24px;
+    letter-spacing:0.5px; color:#fff;
+    background:linear-gradient(155deg, #C4842C, var(--gold));
+    padding:8px 14px; border-radius:9px;
+    box-shadow: var(--shadow-sm);
+  }
+  .brand-name{
+    font-family:var(--font-display); font-weight:800; font-size:17px;
+    letter-spacing:0.3px; text-transform:uppercase; color:var(--ink);
+    line-height:1.35; max-width:460px;
+  }
+  @media (max-width: 640px){
+    .brand-name{ font-size:14px; max-width:280px; }
+  }
+
+  /* ---------- store banner ---------- */
+  .store-board{
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    background: var(--panel);
+    border:1px solid var(--line); border-radius:14px;
+    padding:20px 24px; margin-bottom:18px;
+    box-shadow: var(--shadow-md);
+    position:relative; overflow:hidden;
+  }
+  .store-board::before{
+    content:""; position:absolute; left:0; right:0; top:0; height:3px;
+    background:linear-gradient(90deg, var(--gold), #E3B35C 45%, var(--green));
+  }
+  .store-eyebrow{ font-family:var(--font-display); font-weight:700; font-size:10.5px; letter-spacing:2.6px; color:var(--gold); text-transform:uppercase; margin-bottom:5px; }
+  .store-name{ font-family:var(--font-display); font-weight:800; font-size:clamp(20px,3.2vw,28px); letter-spacing:0.1px; color:var(--ink); }
+  .store-name.empty{ color:var(--ink-faint); font-weight:600; }
+  .store-region{ font-size:13px; color:var(--ink-dim); margin-top:4px; }
+  .store-meta{ text-align:right; font-family:var(--font-mono); font-size:12px; color:var(--ink-dim); line-height:1.8; }
+  .store-meta b{ color:var(--ink); font-weight:600; }
+
+  .warn-banner{
+    display:flex; gap:10px; align-items:flex-start;
+    background:var(--coral-dim); border:1px solid rgba(200,67,61,0.3); color:#8A2C27;
+    border-radius:10px; padding:12px 15px; margin-bottom:18px; font-size:13px; line-height:1.5;
+  }
+  .warn-banner b{ color:#6E211D; }
+
+  /* ---------- input panel: two numbered boxes ---------- */
+  .feed-group{
+    display:grid; grid-template-columns:1fr 1fr; gap:14px;
+    margin-bottom:12px;
+  }
+  @media (max-width: 780px){ .feed-group{ grid-template-columns:1fr; } }
+  .feed-box{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:18px 20px; display:flex; flex-direction:column;
+    box-shadow: var(--shadow-sm);
+  }
+  .feed-box-head{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  .feed-badge{
+    flex:none; width:23px; height:23px; border-radius:7px;
+    background:linear-gradient(155deg, #C4842C, var(--gold)); color:#fff;
+    font-family:var(--font-mono); font-weight:700; font-size:12px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .feed-box-label{
+    font-family:var(--font-display); font-size:13px; letter-spacing:1.1px; text-transform:uppercase; color:var(--ink);
+    font-weight:700;
+  }
+  textarea{
+    width:100%; min-height:130px; resize:vertical; flex:1;
+    background:var(--panel-2); border:1px solid var(--line-strong); border-radius:9px;
+    color:var(--ink); font-family:var(--font-mono); font-size:12.5px; line-height:1.5;
+    padding:12px; transition:border-color .15s, box-shadow .15s;
+  }
+  textarea::placeholder{ color:var(--ink-faint); font-family:var(--font-body); }
+  textarea:focus-visible{ border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-dim); }
+  .action-bar{ display:flex; align-items:center; gap:12px; margin-bottom:24px; flex-wrap:wrap; }
+  .btn{
+    font-family:var(--font-display); font-size:12.5px; letter-spacing:1px; text-transform:uppercase;
+    border:none; border-radius:8px; padding:11px 20px; cursor:pointer;
+    background:linear-gradient(155deg, #D3544A, #B8362C); color:#fff; font-weight:700;
+    transition: transform .1s, box-shadow .15s;
+    box-shadow: var(--shadow-sm);
+  }
+  .btn:hover{ box-shadow:0 4px 14px rgba(184,54,44,0.32); }
+  .btn:active{ transform:scale(0.98); }
+  .btn.ghost{
+    background:transparent; color:var(--ink-dim); border:1px solid var(--line-strong);
+    font-weight:600; box-shadow:none;
+  }
+  .btn.ghost:hover{ color:var(--ink); border-color:var(--ink-dim); box-shadow:none; }
+  .feed-msg{ font-size:12.5px; font-family:var(--font-mono); }
+  .feed-msg.ok{ color:var(--green); }
+  .feed-msg.err{ color:var(--coral); }
+
+  /* ---------- section headers ---------- */
+  .section{ margin-bottom:32px; }
+  .section-head{
+    display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px;
+    margin-bottom:15px; padding-bottom:11px; border-bottom:1px solid var(--line);
+  }
+  .section-title{
+    font-family:var(--font-display); font-weight:800; font-size:16px; letter-spacing:0.2px;
+    color:var(--ink); display:flex; align-items:center; gap:10px;
+  }
+  .section-title .dash{ color:var(--gold); }
+  .section-sub{ font-family:var(--font-mono); font-size:12px; color:var(--ink-faint); }
+
+  .empty-panel{
+    border:1px dashed var(--line-strong); border-radius:12px; padding:36px 20px;
+    text-align:center; color:var(--ink-faint); font-size:13.5px; background:var(--panel-2);
+  }
+
+  /* ---------- KPI tiles ---------- */
+  .kpi-grid{
+    display:grid; grid-template-columns: repeat(6, 1fr); gap:13px;
+  }
+  @media (max-width: 900px){ .kpi-grid{ grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 520px){ .kpi-grid{ grid-template-columns: 1fr; } }
+
+  .tile{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:17px 17px 15px; position:relative; overflow:hidden;
+    box-shadow: var(--shadow-sm);
+    display:flex; flex-direction:column; justify-content:center;
+  }
+  .tile-label{
+    font-family:var(--font-display); font-weight:700; font-size:10.5px; letter-spacing:0.6px; text-transform:uppercase;
+    color:var(--ink-dim); margin-bottom:10px;
+  }
+  .tile-value{
+    font-family:var(--font-mono); font-weight:700; font-size:clamp(20px,2.4vw,26px);
+    line-height:1; font-variant-numeric: tabular-nums; color:var(--ink);
+  }
+  .tile-unit{ font-size:13px; color:var(--ink-faint); margin-left:4px; font-weight:500; }
+  .tile.accent-coral .tile-value{ color:var(--coral); }
+
+  /* gauge tile */
+  .tile.gauge-tile{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; background:linear-gradient(180deg,#FFFDF9,var(--panel)); }
+  .gauge-tile .tile-label{ align-self:flex-start; }
+  .gauge-wrap{ width:100%; max-width:210px; }
+  .gauge-num{
+    font-family:var(--font-mono); font-weight:700; font-size:28px;
+    text-align:center; margin-top:4px; width:100%;
+    font-variant-numeric: tabular-nums;
+    line-height:1;
+  }
+
+  /* ---------- thi dua list ---------- */
+  .td-controls{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:13px; align-items:center; }
+  .search-input{
+    flex:1; min-width:180px;
+    background:var(--panel); border:1px solid var(--line-strong); border-radius:8px;
+    padding:9px 12px; color:var(--ink); font-size:13px;
+  }
+  .search-input:focus-visible{ box-shadow:0 0 0 3px var(--gold-dim); }
+  .sort-group{ display:flex; gap:6px; }
+  .sort-btn{
+    font-family:var(--font-display); font-weight:700; font-size:10.5px; letter-spacing:0.6px; text-transform:uppercase;
+    background:var(--panel); border:1px solid var(--line-strong); color:var(--ink-dim);
+    padding:8px 12px; border-radius:8px; cursor:pointer;
+  }
+  .sort-btn.active{ background:var(--gold-dim); border-color:rgba(173,111,40,0.45); color:var(--gold-ink); }
+
+  .td-list{ display:flex; flex-direction:column; border:1px solid var(--line-strong); border-radius:12px; overflow:hidden; box-shadow: var(--shadow-sm); }
+  .td-header{
+    display:grid; grid-template-columns: 1.9fr 0.95fr 1.15fr; gap:0;
+    background:var(--panel-2); border-bottom:2px solid var(--line-strong);
+  }
+  .td-header > div{
+    font-family:var(--font-display); font-weight:700; font-size:10.5px; letter-spacing:0.8px; text-transform:uppercase;
+    color:var(--ink-dim); padding:8px 17px; border-left:1px solid var(--line);
+  }
+  .td-header > div:first-child{ border-left:none; text-align:left; }
+  .td-header > div:nth-child(2){ text-align:right; }
+  .td-header > div:nth-child(3){ text-align:right; }
+  .td-row{
+    display:grid; grid-template-columns: 1.9fr 0.95fr 1.15fr; gap:0; align-items:stretch;
+    min-height:36px; background:var(--panel); border-bottom:1px solid var(--line);
+  }
+  .td-row:last-child{ border-bottom:none; }
+  .td-row:nth-child(even){ background:var(--panel-2); }
+  .td-name{
+    font-size:13.5px; font-weight:600; display:flex; align-items:center; gap:7px; min-width:0; color:var(--ink);
+    padding:0 17px;
+  }
+  .td-name span.txt{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chip{
+    flex:none; font-family:var(--font-mono); font-size:9.5px; letter-spacing:0.5px;
+    color:var(--ink-dim); border:1px solid var(--line-strong); border-radius:4px; padding:1px 5px; background:var(--panel-2);
+  }
+  .td-nums{
+    font-family:var(--font-mono); font-weight:600; font-size:13px; color:var(--ink-dim); text-align:right; white-space:nowrap; font-variant-numeric: tabular-nums;
+    display:flex; align-items:center; justify-content:flex-end;
+    padding:0 17px; border-left:1px solid var(--line);
+  }
+  .td-nums b{ color:var(--ink); font-weight:800; }
+  .td-bar-wrap{
+    display:flex; align-items:center; gap:9px; min-width:140px;
+    padding:0 17px; border-left:1px solid var(--line);
+  }
+  .td-bar-track{ position:relative; flex:1; height:8px; border-radius:4px; background:#EBE7DE; overflow:hidden; }
+  .td-bar-fill{ position:absolute; left:0; top:0; bottom:0; border-radius:4px; width:0%; transition:width .6s ease; }
+  .td-bar-fill.zone-low{ background:var(--coral); }
+  .td-bar-fill.zone-mid{ background:var(--amber); }
+  .td-bar-fill.zone-hit{ background:var(--green); }
+  .td-pct{ font-family:var(--font-mono); font-size:13px; width:58px; text-align:right; font-variant-numeric: tabular-nums; font-weight:800; }
+  .td-pct.zone-low{ color:var(--coral); }
+  .td-pct.zone-mid{ color:var(--amber); }
+  .td-pct.zone-hit{ color:var(--green); }
+  .td-rank{ font-family:var(--font-mono); font-size:10.5px; color:var(--ink-faint); }
+
+  /* ---------- author/tool-suite cluster (used in topbar) ---------- */
+  .footer-badge{
+    flex:none; display:inline-flex; align-items:center; justify-content:center;
+    font-family:var(--font-display); font-weight:700; font-size:13px;
+    background:linear-gradient(180deg, #EDF9F3, #D3EEE0);
+    border:1px solid rgba(28,145,101,0.32); border-radius:10px;
+    padding:8px 14px; text-align:center;
+    color:#166B4C;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.85),
+      inset 0 -3px 5px rgba(20,90,65,0.06),
+      0 2px 4px rgba(20,60,45,0.09),
+      0 9px 18px rgba(28,145,101,0.22);
+  }
+  .footer-card{
+    flex:1; min-width:260px;
+    background:linear-gradient(180deg, #FDF6E9, #F5E4C4);
+    border:1px solid rgba(173,111,40,0.30); border-radius:14px;
+    padding:14px 18px; display:flex; flex-direction:column; gap:6px;
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.75),
+      inset 0 -3px 6px rgba(120,74,10,0.05),
+      0 2px 5px rgba(90,55,10,0.08),
+      0 12px 24px rgba(173,111,40,0.20);
+  }
+  .footer-line{
+    font-family:var(--font-body); font-size:11.5px; letter-spacing:0.3px; text-transform:uppercase;
+    color:var(--ink); line-height:1.5;
+  }
+  .footer-domain{ font-family:var(--font-mono); font-weight:700; color:var(--gold-ink); }
+
+  @media (prefers-reduced-motion: reduce){
+    .td-bar-fill{ transition:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">RT</div>
+      <div class="brand-name">Realtime Doanh Thu &amp; NHTĐ Trong Ca Làm Việc</div>
+    </div>
+    <div class="topbar-suite">
+      <div class="footer-badge">Tác giả: 46480</div>
+      <div class="footer-card">
+        <div class="footer-line"><span class="footer-domain">quocpro.com</span> ⇒ 1 click chuột cài đặt xong laptop bán mới</div>
+        <div class="footer-line"><span class="footer-domain">bi.quocpro.com</span> ⇒ Đổ sức khỏe DT ST (Vùng HCM)</div>
+        <div class="footer-line"><span class="footer-domain">sknv.quocpro.com</span> ⇒ Đổ sức khỏe DT/NHTĐ nhân viên ST</div>
+        <div class="footer-line"><span class="footer-domain">rt.quocpro.com</span> ⇒ Đổ DT/NHTĐ realtime trong ca làm việc</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="feed-group">
+    <div class="feed-box">
+      <div class="feed-box-head">
+        <span class="feed-badge">1</span>
+        <span class="feed-box-label">Doanh Thu Realtime</span>
+      </div>
+      <textarea id="pasteBox1" placeholder="Ctrl+A → Copy trang &quot;Doanh thu Realtime&quot; rồi dán vào đây..."></textarea>
+    </div>
+
+    <div class="feed-box">
+      <div class="feed-box-head">
+        <span class="feed-badge">2</span>
+        <span class="feed-box-label">Ngành Hàng Thi Đua Realtime</span>
+      </div>
+      <textarea id="pasteBox2" placeholder="Ctrl+A → Copy trang &quot;Ngành hàng thi đua Realtime&quot; rồi dán vào đây..."></textarea>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn" id="parseAllBtn">Đổ DT/NHTĐ Realtime</button>
+    <button class="btn ghost" id="exportExcelBtn">Xuất file Excel</button>
+    <button class="btn ghost" id="screenshotBtn">Chụp Dashboard</button>
+    <span class="feed-msg" id="feedMsg"></span>
+  </div>
+
+  <div id="dashboardCapture">
+
+  <div class="store-board" id="storeBoard" style="display:none;">
+    <div>
+      <div class="store-eyebrow">Siêu thị</div>
+      <div class="store-name empty" id="storeName">Chưa có dữ liệu</div>
+      <div class="store-region" id="storeRegion">Dán dữ liệu bên dưới để bắt đầu</div>
+    </div>
+    <div class="store-meta">
+      <div>DT cập nhật: <b id="metaDtTime">—</b></div>
+      <div>Thi đua cập nhật: <b id="metaTdTime">—</b></div>
+    </div>
+  </div>
+
+  <div id="warnZone"></div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="dash">—</span> Doanh Thu Realtime</div>
+      <div class="section-sub" id="dtSub">chưa có dữ liệu</div>
+    </div>
+    <div id="dtZone"><div class="empty-panel">Chưa có dữ liệu Doanh Thu Realtime. Dán dữ liệu trang 1 ở trên.</div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title"><span class="dash">—</span> Ngành Hàng Thi Đua Realtime</div>
+      <div class="section-sub" id="tdSub">chưa có dữ liệu</div>
+    </div>
+    <div id="tdZone"><div class="empty-panel">Chưa có dữ liệu Ngành Hàng Thi Đua. Dán dữ liệu trang 2 ở trên.</div></div>
+  </div>
+
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ============================================================
+  // Parsing core
+  // ============================================================
+  function splitCells(line){
+    if (line.indexOf('\t') !== -1) return line.split('\t').map(function(s){ return s.trim(); });
+    return line.trim().split(/\s{2,}/).map(function(s){ return s.trim(); });
+  }
+
+  function numOrNull(raw){
+    if (raw == null) return null;
+    var str = String(raw).trim();
+    if (str === '' || /^nan%?$/i.test(str)) return null;
+    str = str.replace('%','').trim();
+    if (str === '' || str === '-') return null;
+    if (str.indexOf(',') !== -1 && str.indexOf('.') !== -1) str = str.replace(/,/g,'');
+    else if (str.indexOf(',') !== -1 && str.indexOf('.') === -1) str = str.replace(',', '.');
+    var num = parseFloat(str);
+    return isNaN(num) ? null : num;
+  }
+
+  function extractStoreName(text){
+    var m = text.match(/DTST:\s*([^\n\r\t]+)/);
+    if (m) return m[1].trim();
+    var lines = text.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+    for (var i=0; i<Math.min(30,lines.length); i++){
+      var line = lines[i];
+      if (/_/.test(line) && / - /.test(line) && line.indexOf('\t')===-1 && line.length < 80){
+        var cell0 = splitCells(line)[0];
+        if (/_/.test(cell0) && / - /.test(cell0)) return cell0;
+      }
+    }
+    return null;
+  }
+
+  function parseDoanhThuRealtime(text){
+    var lines = text.split(/\r?\n/);
+    var headerIdx = -1;
+    for (var i=0;i<lines.length;i++){
+      var cells = splitCells(lines[i]);
+      if (cells[0] === 'Nhóm ngành hàng' && cells.some(function(c){ return c.indexOf('SL Realtime')!==-1; })){
+        headerIdx = i; break;
+      }
+    }
+    if (headerIdx === -1) return null;
+    var tongIdx = -1;
+    for (var j=headerIdx+1; j<Math.min(headerIdx+5, lines.length); j++){
+      var c2 = splitCells(lines[j]);
+      if (c2[0] === 'Tổng'){ tongIdx = j; break; }
+    }
+    if (tongIdx === -1) return null;
+    var t = splitCells(lines[tongIdx]);
+    var totals = {
+      slRealtime: numOrNull(t[1]),
+      dtRealtimeQD: numOrNull(t[2]),
+      targetNgayQD: numOrNull(t[3]),
+      pctHTQD: numOrNull(t[4]),
+      dtTraCham: numOrNull(t[5]),
+      tyTrongTraCham: numOrNull(t[6])
+    };
+    var categories = [];
+    for (var k=tongIdx+1; k<lines.length; k++){
+      var raw = lines[k].trim();
+      if (!raw) break;
+      var cells3 = splitCells(lines[k]);
+      if (!cells3[0] || (cells3[0].indexOf('NNH')!==0 && cells3[0]!=='N/A')) break;
+      if (cells3.length < 7) break;
+      categories.push({
+        name: cells3[0], sl:numOrNull(cells3[1]), dt:numOrNull(cells3[2]),
+        target:numOrNull(cells3[3]), pctHT:numOrNull(cells3[4]),
+        dtTraCham:numOrNull(cells3[5]), tyTrongTraCham:numOrNull(cells3[6])
+      });
+    }
+    return { totals: totals, categories: categories };
+  }
+
+  function parseThiDuaRealtime(text){
+    var lines = text.split(/\r?\n/);
+    var headerIdxs = [];
+    for (var i=0;i<lines.length;i++){
+      var cells = splitCells(lines[i]);
+      if (cells[0] === 'Ngành hàng' && cells.some(function(c){ return c.indexOf('Target Ngày')!==-1; })){
+        headerIdxs.push(i);
+      }
+    }
+    if (headerIdxs.length === 0) return null;
+    var items = [];
+    headerIdxs.forEach(function(hIdx, blockN){
+      var headerCells = splitCells(lines[hIdx]);
+      var valueType = (headerCells[1] && headerCells[1].indexOf('SL') !== -1) ? 'SL' : 'DT';
+      var endIdx = (blockN+1 < headerIdxs.length) ? headerIdxs[blockN+1] : lines.length;
+      var tongIdx = -1;
+      for (var i2=hIdx+1; i2<Math.min(hIdx+4,endIdx); i2++){
+        var c2 = splitCells(lines[i2]);
+        if (c2[0] === 'Tổng'){ tongIdx = i2; break; }
+      }
+      var rowStart = (tongIdx !== -1) ? tongIdx+1 : hIdx+1;
+      for (var k=rowStart; k<endIdx; k++){
+        var raw = lines[k].trim();
+        if (!raw) continue;
+        var cells3 = splitCells(lines[k]);
+        if (!cells3[0] || cells3[0] === 'Tổng') continue;
+        if (cells3.length < 4) continue;
+        var value = numOrNull(cells3[1]);
+        var target = numOrNull(cells3[2]);
+        var pctHT = numOrNull(cells3[3]);
+        if (value===null && target===null && pctHT===null) continue;
+        items.push({
+          name: cells3[0], value:value, target:target, pctHT:pctHT,
+          rank: cells3[4] ? (parseInt(cells3[4],10) || null) : null,
+          valueType: valueType, block: blockN
+        });
+      }
+    });
+    return { items: items };
+  }
+
+  // ============================================================
+  // State (in-memory only — always starts empty when the app opens)
+  // ============================================================
+  var state = { store1:null, store2:null, section1:null, section2:null };
+
+  // ============================================================
+  // Formatting helpers
+  // ============================================================
+  function fmtNum(n, decimals){
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    if (decimals === undefined){
+      decimals = (Math.round(n) === n) ? 0 : 2;
+    }
+    var s = n.toFixed(decimals);
+    return s.replace('.', ',');
+  }
+  function fmtPct(n, decimals){
+    if (n === null || n === undefined || isNaN(n)) return '—';
+    if (decimals === undefined) decimals = (Math.round(n)===n) ? 0 : 2;
+    return n.toFixed(decimals).replace('.', ',') + '%';
+  }
+  function zoneOf(pct){
+    if (pct === null) return 'low';
+    if (pct >= 100) return 'hit';
+    if (pct >= 70) return 'mid';
+    return 'low';
+  }
+  function timeAgo(ts){
+    if (!ts) return '—';
+    var diff = Math.max(0, Date.now() - ts);
+    var m = Math.floor(diff/60000);
+    if (m < 1) return 'vừa xong';
+    if (m < 60) return m + ' phút trước';
+    var h = Math.floor(m/60);
+    return h + ' giờ ' + (m%60) + ' phút trước';
+  }
+  function timeHM(ts){
+    if (!ts) return '—';
+    var d = new Date(ts);
+    return d.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  }
+
+  // ============================================================
+  // Gauge (semicircle) SVG builder — scale 0–120%, zones 0-70 / 70-100 / 100-120
+  // ============================================================
+  function buildGaugeSVG(pct){
+    var clamped = pct === null ? 0 : Math.max(0, Math.min(120, pct));
+    var cx=100, cy=100, r=78, sw=14;
+    function pt(angleDeg){
+      var a = (Math.PI/180) * angleDeg;
+      return { x: cx + r*Math.cos(a), y: cy - r*Math.sin(a) };
+    }
+    function arcPath(a0,a1){
+      var p0=pt(a0), p1=pt(a1);
+      var largeArc = (a0-a1) > 180 ? 1 : 0;
+      return 'M '+p0.x.toFixed(2)+' '+p0.y.toFixed(2)+' A '+r+' '+r+' 0 '+largeArc+' 1 '+p1.x.toFixed(2)+' '+p1.y.toFixed(2);
+    }
+    // angle 180 = left (0%), angle 0 = right (120%)
+    function angleForVal(v){ return 180 - (v/120)*180; }
+
+    var zoneStops = [0,70,100,120];
+    var zoneColors = ['var(--coral)','var(--amber)','var(--green)'];
+    var zonesSVG = '';
+    for (var i=0;i<3;i++){
+      var a0 = angleForVal(zoneStops[i]);
+      var a1 = angleForVal(zoneStops[i+1]);
+      zonesSVG += '<path d="'+arcPath(a0,a1)+'" stroke="'+zoneColors[i]+'" stroke-opacity="0.28" stroke-width="'+sw+'" fill="none" stroke-linecap="butt"/>';
+    }
+    var valA0 = angleForVal(0);
+    var valA1 = angleForVal(clamped);
+    var valColor = clamped>=100 ? 'var(--green)' : (clamped>=70 ? 'var(--amber)' : 'var(--coral)');
+    var needleAngle = angleForVal(clamped);
+    var needleTip = pt(needleAngle);
+    var needleBase1 = pt(needleAngle+90 > 360 ? needleAngle+90-360: needleAngle+90);
+    return ''+
+    '<svg viewBox="0 0 200 118" width="100%" xmlns="http://www.w3.org/2000/svg">'+
+      zonesSVG +
+      (clamped>0 ? '<path d="'+arcPath(valA0,valA1)+'" stroke="'+valColor+'" stroke-width="'+sw+'" fill="none" stroke-linecap="round"/>' : '') +
+      '<circle cx="'+cx+'" cy="'+cy+'" r="4.5" fill="'+valColor+'"/>'+
+      '<line x1="'+cx+'" y1="'+cy+'" x2="'+needleTip.x.toFixed(2)+'" y2="'+needleTip.y.toFixed(2)+'" stroke="'+valColor+'" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<text x="10" y="112" font-family="JetBrains Mono" font-size="9" fill="var(--text-faint)">0</text>'+
+      '<text x="90" y="16" font-family="JetBrains Mono" font-size="9" fill="var(--text-faint)">100%</text>'+
+      '<text x="176" y="112" font-family="JetBrains Mono" font-size="9" fill="var(--text-faint)">120</text>'+
+    '</svg>';
+  }
+
+  // ============================================================
+  // Rendering — Section 1 (Doanh thu realtime)
+  // ============================================================
+  function renderSection1(){
+    var zone = document.getElementById('dtZone');
+    var sub = document.getElementById('dtSub');
+    if (!state.section1){
+      zone.innerHTML = '<div class="empty-panel">Chưa có dữ liệu Doanh Thu Realtime. Dán dữ liệu trang 1 ở trên.</div>';
+      sub.textContent = 'chưa có dữ liệu';
+      return;
+    }
+    var t = state.section1.totals;
+    sub.textContent = '';
+
+    var pct = t.pctHTQD;
+    var zone1 = zoneOf(pct);
+
+    zone.innerHTML =
+    '<div class="kpi-grid">'+
+      '<div class="tile gauge-tile">'+
+        '<div class="tile-label">% HT Target Ngày (QĐ)</div>'+
+        '<div class="gauge-wrap">'+ buildGaugeSVG(pct) +'</div>'+
+        '<div class="gauge-num" style="color:'+ (zone1==='hit'?'var(--green)':zone1==='mid'?'var(--amber)':'var(--coral)') +'">'+ fmtPct(pct) +'</div>'+
+      '</div>'+
+      '<div class="tile"><div class="tile-label">SL Realtime</div><div class="tile-value">'+ fmtNum(t.slRealtime) +'</div></div>'+
+      '<div class="tile"><div class="tile-label">DT Realtime (QĐ)</div><div class="tile-value">'+ fmtNum(t.dtRealtimeQD) +'</div></div>'+
+      '<div class="tile"><div class="tile-label">Target Ngày (QĐ)</div><div class="tile-value">'+ fmtNum(t.targetNgayQD) +'</div></div>'+
+      '<div class="tile accent-coral"><div class="tile-label">DT Trả Chậm</div><div class="tile-value">'+ fmtNum(t.dtTraCham) +'</div></div>'+
+      '<div class="tile"><div class="tile-label">Tỷ Trọng Trả Chậm</div><div class="tile-value">'+ fmtPct(t.tyTrongTraCham) +'</div></div>'+
+    '</div>';
+  }
+
+  // ============================================================
+  // Rendering — Section 2 (Thi đua realtime)
+  // ============================================================
+  var sortMode = 'source'; // source | asc | desc
+  var searchTerm = '';
+
+  function renderSection2(){
+    var zone = document.getElementById('tdZone');
+    var sub = document.getElementById('tdSub');
+    if (!state.section2){
+      zone.innerHTML = '<div class="empty-panel">Chưa có dữ liệu Ngành Hàng Thi Đua. Dán dữ liệu trang 2 ở trên.</div>';
+      sub.textContent = 'chưa có dữ liệu';
+      return;
+    }
+    var items = state.section2.items.slice();
+    sub.textContent = items.length + ' ngành hàng';
+
+    var filtered = items.filter(function(it){
+      if (!searchTerm) return true;
+      return it.name.toLowerCase().indexOf(searchTerm.toLowerCase()) !== -1;
+    });
+
+    if (sortMode === 'asc') filtered.sort(function(a,b){ return (a.pctHT===null?-1:a.pctHT) - (b.pctHT===null?-1:b.pctHT); });
+    else if (sortMode === 'desc') filtered.sort(function(a,b){ return (b.pctHT===null?-1:b.pctHT) - (a.pctHT===null?-1:a.pctHT); });
+
+    var controls =
+    '<div class="td-controls">'+
+      '<input class="search-input" id="tdSearch" type="text" placeholder="Tìm ngành hàng..." value="'+ searchTerm.replace(/"/g,'&quot;') +'">'+
+      '<div class="sort-group">'+
+        '<button class="sort-btn'+(sortMode==='source'?' active':'')+'" data-sort="source">Mặc định</button>'+
+        '<button class="sort-btn'+(sortMode==='asc'?' active':'')+'" data-sort="asc">Yếu nhất trước</button>'+
+        '<button class="sort-btn'+(sortMode==='desc'?' active':'')+'" data-sort="desc">Mạnh nhất trước</button>'+
+      '</div>'+
+    '</div>';
+
+    if (filtered.length === 0){
+      zone.innerHTML = controls + '<div class="empty-panel">Không tìm thấy ngành hàng phù hợp.</div>';
+      bindSection2Controls();
+      return;
+    }
+
+    var rows = filtered.map(function(it){
+      var z = zoneOf(it.pctHT);
+      var barWidth = it.pctHT === null ? 0 : Math.min(100, it.pctHT);
+      var overFlag = (it.pctHT !== null && it.pctHT > 100) ? ' ⚡' : '';
+      var unitChip = it.valueType === 'SL' ? '<span class="chip">SL</span>' : '';
+      return (
+      '<div class="td-row">'+
+        '<div class="td-name">'+ unitChip +'<span class="txt" title="'+ it.name.replace(/"/g,'&quot;') +'">'+ it.name +'</span></div>'+
+        '<div class="td-nums"><b>'+ fmtNum(it.value) +'</b> / '+ fmtNum(it.target) +'</div>'+
+        '<div class="td-bar-wrap">'+
+          '<div class="td-bar-track"><div class="td-bar-fill zone-'+z+'" style="width:'+barWidth+'%"></div></div>'+
+          '<div class="td-pct zone-'+z+'">'+ fmtPct(it.pctHT) + overFlag +'</div>'+
+        '</div>'+
+      '</div>');
+    }).join('');
+
+    var header =
+    '<div class="td-header">'+
+      '<div>Ngành hàng</div>'+
+      '<div>Realtime / Target</div>'+
+      '<div>% Hoàn thành</div>'+
+    '</div>';
+
+    zone.innerHTML = controls + '<div class="td-list">' + header + rows + '</div>';
+    bindSection2Controls();
+  }
+
+  function bindSection2Controls(){
+    var s = document.getElementById('tdSearch');
+    if (s){
+      s.addEventListener('input', function(e){ searchTerm = e.target.value; renderSection2(); });
+      // restore caret focus after re-render triggered by typing
+      var val = s.value; s.focus(); s.setSelectionRange(val.length, val.length);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.sort-btn'), function(btn){
+      btn.addEventListener('click', function(){ sortMode = btn.getAttribute('data-sort'); renderSection2(); });
+    });
+  }
+
+  // ============================================================
+  // Store banner + warning
+  // ============================================================
+  function normStore(s){ return s ? s.replace(/^DTST:\s*/,'').trim() : null; }
+
+  function renderStoreBanner(){
+    var boardEl = document.getElementById('storeBoard');
+    var nameEl = document.getElementById('storeName');
+    var regionEl = document.getElementById('storeRegion');
+    var s1 = normStore(state.store1), s2 = normStore(state.store2);
+    var display = s1 || s2;
+    if (display){
+      boardEl.style.display = 'flex';
+      nameEl.textContent = display;
+      nameEl.classList.remove('empty');
+      regionEl.textContent = 'Vùng Hồ Chí Minh';
+    } else {
+      boardEl.style.display = 'none';
+    }
+    document.getElementById('metaDtTime').textContent = state.section1 ? timeHM(state.section1.updatedAt) : '—';
+    document.getElementById('metaTdTime').textContent = state.section2 ? timeHM(state.section2.updatedAt) : '—';
+
+    var warnZone = document.getElementById('warnZone');
+    if (s1 && s2 && s1 !== s2){
+      warnZone.innerHTML = '<div class="warn-banner">⚠️ <div><b>Cảnh báo lệch dữ liệu:</b> Bảng Doanh Thu đang là <b>"'+s1+'"</b> nhưng bảng Thi Đua đang là <b>"'+s2+'"</b>. Kiểm tra lại xem 2 dữ liệu có cùng một siêu thị không trước khi dùng.</div></div>';
+    } else {
+      warnZone.innerHTML = '';
+    }
+  }
+
+  // ============================================================
+  // Parse action — single button reads both boxes at once
+  // ============================================================
+  function doParseAll(){
+    var raw1 = document.getElementById('pasteBox1').value;
+    var raw2 = document.getElementById('pasteBox2').value;
+    var msg = document.getElementById('feedMsg');
+    var found = [];
+    var errors = [];
+
+    if (raw1 && raw1.trim()){
+      var s1 = parseDoanhThuRealtime(raw1);
+      if (s1){
+        state.section1 = { totals: s1.totals, categories: s1.categories, updatedAt: Date.now() };
+        state.store1 = extractStoreName(raw1) || state.store1;
+        found.push('Doanh Thu Realtime');
+        document.getElementById('pasteBox1').value = '';
+      } else {
+        errors.push('Ô 1 không đúng định dạng "Doanh Thu Realtime"');
+      }
+    }
+
+    if (raw2 && raw2.trim()){
+      var s2 = parseThiDuaRealtime(raw2);
+      if (s2){
+        state.section2 = { items: s2.items, updatedAt: Date.now() };
+        state.store2 = extractStoreName(raw2) || state.store2;
+        found.push('Ngành Hàng Thi Đua');
+        document.getElementById('pasteBox2').value = '';
+      } else {
+        errors.push('Ô 2 không đúng định dạng "Ngành Hàng Thi Đua"');
+      }
+    }
+
+    if (found.length === 0 && errors.length === 0){
+      msg.textContent = 'Chưa có nội dung để phân tích. Dán dữ liệu vào ô 1 và/hoặc ô 2.';
+      msg.className = 'feed-msg err';
+      return;
+    }
+
+    if (found.length > 0){
+      msg.textContent = 'Đã cập nhật: ' + found.join(' + ') + (errors.length ? ' — ⚠ ' + errors.join('; ') : '');
+      msg.className = errors.length ? 'feed-msg' : 'feed-msg ok';
+    } else {
+      msg.textContent = errors.join('; ');
+      msg.className = 'feed-msg err';
+    }
+    renderAll();
+  }
+
+  function renderAll(){
+    renderStoreBanner();
+    renderSection1();
+    renderSection2();
+  }
+
+  // ============================================================
+  // Export to Excel (SheetJS)
+  // ============================================================
+  function doExportExcel(){
+    var msg = document.getElementById('feedMsg');
+    if (!state.section1 && !state.section2){
+      msg.textContent = 'Chưa có dữ liệu để xuất file Excel.';
+      msg.className = 'feed-msg err';
+      return;
+    }
+    if (typeof XLSX === 'undefined'){
+      msg.textContent = 'Không tải được thư viện xuất Excel (kiểm tra kết nối mạng).';
+      msg.className = 'feed-msg err';
+      return;
+    }
+    var storeName = normStore(state.store1) || normStore(state.store2) || 'RT';
+    var wb = XLSX.utils.book_new();
+
+    var HEADER_FILL = 'AD6F28';
+    var HEADER_FONT = 'FFFFFF';
+    var TITLE_FILL  = 'F5E4C4';
+    var BORDER = { style: 'thin', color: { rgb: 'D8D2C4' } };
+    var thinBox = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
+
+    function styleCell(ws, addr, style){
+      if (ws[addr]) ws[addr].s = style;
+    }
+    function headerRowStyle(ws, row, colCount){
+      for (var c = 0; c < colCount; c++){
+        var addr = XLSX.utils.encode_cell({ r: row, c: c });
+        styleCell(ws, addr, {
+          font: { bold: true, color: { rgb: HEADER_FONT }, sz: 11 },
+          fill: { patternType: 'solid', fgColor: { rgb: HEADER_FILL } },
+          alignment: { vertical: 'center', horizontal: c === 0 ? 'left' : 'center' },
+          border: thinBox
+        });
+      }
+    }
+    function titleRowStyle(ws, addr){
+      styleCell(ws, addr, {
+        font: { bold: true, sz: 13, color: { rgb: '6E4519' } },
+        fill: { patternType: 'solid', fgColor: { rgb: TITLE_FILL } },
+        alignment: { vertical: 'center', horizontal: 'left' }
+      });
+    }
+    function dataBorders(ws, r0, r1, colCount){
+      for (var r = r0; r <= r1; r++){
+        for (var c = 0; c < colCount; c++){
+          var addr = XLSX.utils.encode_cell({ r: r, c: c });
+          if (ws[addr]) ws[addr].s = Object.assign({}, ws[addr].s, { border: thinBox });
+        }
+      }
+    }
+    function zebraBand(ws, r0, r1, cols, skipCol){
+      for (var r = r0; r <= r1; r++){
+        var band = (r - r0) % 2 === 0 ? 'FFFFFF' : 'FBF6EC';
+        cols.forEach(function(c){
+          if (c === skipCol) return;
+          var addr = XLSX.utils.encode_cell({ r: r, c: c });
+          if (ws[addr]) ws[addr].s = Object.assign({}, ws[addr].s, { fill: { patternType: 'solid', fgColor: { rgb: band } } });
+        });
+      }
+    }
+    var ZONE_COLORS = {
+      low: { fill: 'FBE4E3', font: 'B23A33' },
+      mid: { fill: 'FBEECB', font: 'A66E15' },
+      hit: { fill: 'DCF2E7', font: '15794F' }
+    };
+    function pctZoneStyle(ws, addr, pctFraction){
+      var pct = pctFraction === null || pctFraction === undefined ? null : pctFraction * 100;
+      var z = zoneOf(pct);
+      var c = ZONE_COLORS[z];
+      styleCell(ws, addr, Object.assign({}, ws[addr] ? ws[addr].s : {}, {
+        font: { bold: true, color: { rgb: c.font }, sz: 11 },
+        fill: { patternType: 'solid', fgColor: { rgb: c.fill } },
+        alignment: { horizontal: 'center' },
+        border: thinBox
+      }));
+    }
+
+    // ---------------- Sheet 1: Doanh Thu Realtime ----------------
+    if (state.section1){
+      var t = state.section1.totals;
+      var rows1 = [
+        ['BÁO CÁO DOANH THU REALTIME — ' + storeName],
+        [],
+        ['Chỉ tiêu', 'Giá trị'],
+        ['SL Realtime', t.slRealtime],
+        ['DT Realtime (QĐ)', t.dtRealtimeQD],
+        ['Target Ngày (QĐ)', t.targetNgayQD],
+        ['% HT Target Ngày (QĐ)', t.pctHTQD === null ? null : t.pctHTQD / 100],
+        ['DT Trả Chậm', t.dtTraCham],
+        ['Tỷ Trọng Trả Chậm', t.tyTrongTraCham === null ? null : t.tyTrongTraCham / 100]
+      ];
+      var ws1 = XLSX.utils.aoa_to_sheet(rows1);
+      ws1['!cols'] = [{ wch: 26 }, { wch: 16 }];
+      ws1['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
+      // number formats
+      ['B4','B5','B6','B8'].forEach(function(addr){ if (ws1[addr]) ws1[addr].z = '#,##0.00'; });
+      ['B7','B9'].forEach(function(addr){ if (ws1[addr]) ws1[addr].z = '0.00%'; });
+      titleRowStyle(ws1, 'A1');
+      headerRowStyle(ws1, 2, 2);
+      dataBorders(ws1, 3, 8, 2);
+      zebraBand(ws1, 3, 8, [0,1]);
+      pctZoneStyle(ws1, 'B7', t.pctHTQD === null ? null : t.pctHTQD / 100);
+      ws1['B7'].z = '0.00%';
+      styleCell(ws1, 'A8', { font: { bold: true, color: { rgb: 'B23A33' } }, border: thinBox });
+      styleCell(ws1, 'B8', { font: { bold: true, color: { rgb: 'B23A33' } }, fill: { patternType:'solid', fgColor:{ rgb:'FDEDEC' } }, border: thinBox, alignment:{horizontal:'center'} });
+      ws1['B8'].z = '#,##0.00';
+      XLSX.utils.book_append_sheet(wb, ws1, 'Doanh Thu Realtime');
+    }
+
+    // ---------------- Sheet 2: Ngành Hàng Thi Đua ----------------
+    if (state.section2){
+      var items = state.section2.items;
+      var header2 = ['Ngành hàng', 'Loại', 'Giá trị Realtime', 'Target Ngày', '% Hoàn Thành', 'Xếp hạng'];
+      var rows2 = [
+        ['NGÀNH HÀNG THI ĐUA REALTIME — ' + storeName + ' (' + items.length + ' ngành hàng)'],
+        [],
+        header2
+      ].concat(items.map(function(it){
+        return [it.name, it.valueType, it.value, it.target, it.pctHT === null ? null : it.pctHT / 100, it.rank];
+      }));
+      var ws2 = XLSX.utils.aoa_to_sheet(rows2);
+      ws2['!cols'] = [{ wch: 38 }, { wch: 8 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 10 }];
+      ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+      var lastRow = 2 + items.length; // 0-indexed last data row
+      for (var r = 3; r <= lastRow; r++){
+        var addrC = XLSX.utils.encode_cell({ r: r, c: 2 });
+        var addrD = XLSX.utils.encode_cell({ r: r, c: 3 });
+        var addrE = XLSX.utils.encode_cell({ r: r, c: 4 });
+        if (ws2[addrC]) ws2[addrC].z = '#,##0.00';
+        if (ws2[addrD]) ws2[addrD].z = '#,##0.00';
+        if (ws2[addrE]) ws2[addrE].z = '0.00%';
+        pctZoneStyle(ws2, addrE, items[r-3].pctHT === null ? null : items[r-3].pctHT / 100);
+      }
+      zebraBand(ws2, 3, lastRow, [0,1,2,3,5], null);
+      titleRowStyle(ws2, 'A1');
+      headerRowStyle(ws2, 2, 6);
+      dataBorders(ws2, 3, lastRow, 6);
+      ws2['!autofilter'] = { ref: 'A3:F' + (lastRow + 1) };
+      XLSX.utils.book_append_sheet(wb, ws2, 'Nganh Hang Thi Dua');
+    }
+
+    var safeName = storeName.replace(/[^a-zA-Z0-9À-ỹ]+/g, '_').slice(0, 40);
+    var d = new Date();
+    var stamp = d.getFullYear() + '' + String(d.getMonth()+1).padStart(2,'0') + '' + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+    XLSX.writeFile(wb, 'RT_' + safeName + '_' + stamp + '.xlsx', { cellStyles: true });
+    msg.textContent = 'Đã xuất file Excel.';
+    msg.className = 'feed-msg ok';
+  }
+
+  // ============================================================
+  // Screenshot dashboard (html2canvas)
+  // ============================================================
+  function doScreenshot(){
+    var msg = document.getElementById('feedMsg');
+    if (!state.section1 && !state.section2){
+      msg.textContent = 'Chưa có dữ liệu để chụp dashboard.';
+      msg.className = 'feed-msg err';
+      return;
+    }
+    if (typeof html2canvas === 'undefined'){
+      msg.textContent = 'Không tải được thư viện chụp ảnh (kiểm tra kết nối mạng).';
+      msg.className = 'feed-msg err';
+      return;
+    }
+    var target = document.getElementById('dashboardCapture');
+    msg.textContent = 'Đang chụp dashboard...';
+    msg.className = 'feed-msg';
+    html2canvas(target, { backgroundColor: '#F7F5F0', scale: 2 }).then(function(canvas){
+      var link = document.createElement('a');
+      var d = new Date();
+      var stamp = d.getFullYear() + '' + String(d.getMonth()+1).padStart(2,'0') + '' + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
+      link.download = 'RT_Dashboard_' + stamp + '.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      msg.textContent = 'Đã chụp dashboard.';
+      msg.className = 'feed-msg ok';
+    }).catch(function(){
+      msg.textContent = 'Chụp dashboard thất bại, thử lại.';
+      msg.className = 'feed-msg err';
+    });
+  }
+
+  // ============================================================
+  // Init
+  // ============================================================
+  document.getElementById('parseAllBtn').addEventListener('click', doParseAll);
+  document.getElementById('exportExcelBtn').addEventListener('click', doExportExcel);
+  document.getElementById('screenshotBtn').addEventListener('click', doScreenshot);
+
+  renderAll();
+  setInterval(function(){ renderStoreBanner(); if(state.section1) renderSection1(); if(state.section2) renderSection2(); }, 30000);
+
+})();
+</script>
+</body>
+</html>

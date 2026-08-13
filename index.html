@@ -80,6 +80,15 @@
   @media (max-width: 640px){
     .brand-name{ font-size:14px; max-width:280px; }
   }
+  .video-btn{
+    display:inline-flex; align-items:center; gap:5px; margin-top:8px;
+    font-family:var(--font-display); font-weight:700; font-size:11px; letter-spacing:0.8px; text-transform:uppercase;
+    color:#B23A33; background:#FDEDEC; border:1px solid rgba(200,67,61,0.35); border-radius:20px;
+    padding:5px 12px; text-decoration:none; cursor:pointer;
+    transition: box-shadow .15s, transform .1s;
+  }
+  .video-btn:hover{ box-shadow:0 3px 8px rgba(200,67,61,0.25); }
+  .video-btn:active{ transform:scale(0.97); }
 
   /* ---------- store banner ---------- */
   .store-board{
@@ -334,7 +343,10 @@
   <div class="topbar">
     <div class="brand">
       <div class="brand-mark">RT</div>
-      <div class="brand-name">Realtime Doanh Thu &amp; NHTĐ Trong Ca Làm Việc</div>
+      <div>
+        <div class="brand-name">Realtime Doanh Thu &amp; NHTĐ Trong Ca Làm Việc</div>
+        <a class="video-btn" href="https://youtu.be/veOysEGyGYk" target="_blank" rel="noopener noreferrer">▶ Video hướng dẫn</a>
+      </div>
     </div>
     <div class="topbar-suite">
       <div class="footer-badge">Tác giả: 46480</div>

@@ -98,8 +98,21 @@
   .store-name{ font-family:var(--font-display); font-weight:800; font-size:clamp(20px,3.2vw,28px); letter-spacing:0.1px; color:var(--ink); }
   .store-name.empty{ color:var(--ink-faint); font-weight:600; }
   .store-region{ font-size:13px; color:var(--ink-dim); margin-top:4px; }
-  .store-meta{ text-align:right; font-family:var(--font-mono); font-size:12px; color:var(--ink-dim); line-height:1.8; }
-  .store-meta b{ color:var(--ink); font-weight:600; }
+  .store-meta{ text-align:right; }
+  .time-label{
+    font-family:var(--font-display); font-weight:700; font-size:11px; letter-spacing:2.5px;
+    text-transform:uppercase; color:var(--gold-ink); margin-bottom:2px;
+  }
+  .time-value{
+    font-family:var(--font-mono); font-weight:800; font-size:32px;
+    color:var(--gold);
+    letter-spacing:1px; font-variant-numeric: tabular-nums;
+    text-shadow:
+      0 1px 0 #fff,
+      0 2px 0 #EDD9B8,
+      0 3px 1px rgba(0,0,0,0.05),
+      0 4px 4px rgba(173,111,40,0.25);
+  }
 
   .warn-banner{
     display:flex; gap:10px; align-items:flex-start;
@@ -303,7 +316,12 @@
     font-family:var(--font-body); font-size:11.5px; letter-spacing:0.3px; text-transform:uppercase;
     color:var(--ink); line-height:1.5;
   }
-  .footer-domain{ font-family:var(--font-mono); font-weight:700; color:var(--gold-ink); }
+  .footer-domain{
+    font-family:var(--font-mono); font-weight:700; color:var(--gold-ink);
+    text-decoration:none; border-bottom:1px dashed rgba(110,69,25,0.4);
+    cursor:pointer;
+  }
+  .footer-domain:hover{ color:var(--gold); border-bottom-color:var(--gold); }
 
   @media (prefers-reduced-motion: reduce){
     .td-bar-fill{ transition:none; }
@@ -321,10 +339,10 @@
     <div class="topbar-suite">
       <div class="footer-badge">Tác giả: 46480</div>
       <div class="footer-card">
-        <div class="footer-line"><span class="footer-domain">quocpro.com</span> ⇒ 1 click chuột cài đặt xong laptop bán mới</div>
-        <div class="footer-line"><span class="footer-domain">bi.quocpro.com</span> ⇒ Đổ sức khỏe DT ST (Vùng HCM)</div>
-        <div class="footer-line"><span class="footer-domain">sknv.quocpro.com</span> ⇒ Đổ sức khỏe DT/NHTĐ nhân viên ST</div>
-        <div class="footer-line"><span class="footer-domain">rt.quocpro.com</span> ⇒ Đổ DT/NHTĐ realtime trong ca làm việc</div>
+        <div class="footer-line"><a class="footer-domain" href="https://quocpro.com" target="_blank" rel="noopener noreferrer">quocpro.com</a> ⇒ 1 click chuột cài đặt xong laptop bán mới</div>
+        <div class="footer-line"><a class="footer-domain" href="https://bi.quocpro.com" target="_blank" rel="noopener noreferrer">bi.quocpro.com</a> ⇒ Đổ sức khỏe DT ST (Vùng HCM)</div>
+        <div class="footer-line"><a class="footer-domain" href="https://sknv.quocpro.com" target="_blank" rel="noopener noreferrer">sknv.quocpro.com</a> ⇒ Đổ sức khỏe DT/NHTĐ nhân viên ST</div>
+        <div class="footer-line"><a class="footer-domain" href="https://rt.quocpro.com" target="_blank" rel="noopener noreferrer">rt.quocpro.com</a> ⇒ Đổ DT/NHTĐ realtime trong ca làm việc</div>
       </div>
     </div>
   </div>
@@ -363,8 +381,8 @@
       <div class="store-region" id="storeRegion">Dán dữ liệu bên dưới để bắt đầu</div>
     </div>
     <div class="store-meta">
-      <div>DT cập nhật: <b id="metaDtTime">—</b></div>
-      <div>Thi đua cập nhật: <b id="metaTdTime">—</b></div>
+      <div class="time-label">Time</div>
+      <div class="time-value" id="metaDtTime">—</div>
     </div>
   </div>
 
@@ -729,8 +747,7 @@
     } else {
       boardEl.style.display = 'none';
     }
-    document.getElementById('metaDtTime').textContent = state.section1 ? timeHM(state.section1.updatedAt) : '—';
-    document.getElementById('metaTdTime').textContent = state.section2 ? timeHM(state.section2.updatedAt) : '—';
+    document.getElementById('metaDtTime').textContent = state.section1 ? timeHM(state.section1.updatedAt) : (state.section2 ? timeHM(state.section2.updatedAt) : '—');
 
     var warnZone = document.getElementById('warnZone');
     if (s1 && s2 && s1 !== s2){

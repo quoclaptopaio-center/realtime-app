@@ -58,13 +58,14 @@
   /* ---------- top bar ---------- */
   .topbar{
     display:flex; align-items:center; justify-content:space-between;
-    flex-wrap:wrap; gap:14px;
+    flex-wrap:nowrap; gap:14px;
     padding:6px 2px 18px;
     border-bottom:1px solid var(--line);
     margin-bottom:22px;
+    overflow-x:auto;
   }
   .brand{ display:flex; align-items:center; gap:14px; min-width:0; }
-  .topbar-suite{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .topbar-suite{ display:flex; align-items:center; gap:14px; flex-wrap:nowrap; flex:none; }
   .brand-mark{
     font-family:var(--font-display); font-weight:800; font-size:24px;
     letter-spacing:0.5px; color:#fff;
@@ -352,7 +353,8 @@
       <div class="footer-badge">Tác giả: 46480</div>
       <div class="footer-card">
         <div class="footer-line"><a class="footer-domain" href="https://quocpro.com" target="_blank" rel="noopener noreferrer">quocpro.com</a> ⇒ 1 click chuột cài đặt xong laptop bán mới</div>
-        <div class="footer-line"><a class="footer-domain" href="https://bi.quocpro.com" target="_blank" rel="noopener noreferrer">bi.quocpro.com</a> ⇒ Đổ sức khỏe DT ST (Vùng HCM)</div>
+        <div class="footer-line"><a class="footer-domain" href="https://bi.quocpro.com" target="_blank" rel="noopener noreferrer">bi.quocpro.com</a> ⇒ Đổ sức khỏe Doanh Thu ST (Vùng HCM)</div>
+        <div class="footer-line"><a class="footer-domain" href="https://skst.quocpro.com" target="_blank" rel="noopener noreferrer">skst.quocpro.com</a> ⇒ Đổ SKDT / Tăng giảm NNH / Hiệu quả NHTĐ cả nước</div>
         <div class="footer-line"><a class="footer-domain" href="https://sknv.quocpro.com" target="_blank" rel="noopener noreferrer">sknv.quocpro.com</a> ⇒ Đổ sức khỏe DT/NHTĐ nhân viên ST</div>
         <div class="footer-line"><a class="footer-domain" href="https://rt.quocpro.com" target="_blank" rel="noopener noreferrer">rt.quocpro.com</a> ⇒ Đổ DT/NHTĐ realtime trong ca làm việc</div>
       </div>
@@ -420,7 +422,7 @@
 
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script>
 (function(){
@@ -828,158 +830,222 @@
   // ============================================================
   // Export to Excel (SheetJS)
   // ============================================================
-  function doExportExcel(){
+  async function doExportExcel(){
     var msg = document.getElementById('feedMsg');
     if (!state.section1 && !state.section2){
       msg.textContent = 'Chưa có dữ liệu để xuất file Excel.';
       msg.className = 'feed-msg err';
       return;
     }
-    if (typeof XLSX === 'undefined'){
+    if (typeof ExcelJS === 'undefined'){
       msg.textContent = 'Không tải được thư viện xuất Excel (kiểm tra kết nối mạng).';
       msg.className = 'feed-msg err';
       return;
     }
+    msg.textContent = 'Đang tạo file Excel...';
+    msg.className = 'feed-msg';
+
     var storeName = normStore(state.store1) || normStore(state.store2) || 'RT';
-    var wb = XLSX.utils.book_new();
+    var workbook = new ExcelJS.Workbook();
+    workbook.creator = 'RT Dashboard';
 
-    var HEADER_FILL = 'AD6F28';
-    var HEADER_FONT = 'FFFFFF';
-    var TITLE_FILL  = 'F5E4C4';
-    var BORDER = { style: 'thin', color: { rgb: 'D8D2C4' } };
-    var thinBox = { top: BORDER, bottom: BORDER, left: BORDER, right: BORDER };
-
-    function styleCell(ws, addr, style){
-      if (ws[addr]) ws[addr].s = style;
+    function cellAddr(r, c){
+      var s = ''; var n = c + 1;
+      while (n > 0){ var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+      return s + (r + 1);
     }
-    function headerRowStyle(ws, row, colCount){
+
+    var HEADER_FILL = 'FF7A4E1C';
+    var HEADER_FONT = 'FFFFFFFF';
+    var TITLE_FILL  = 'FFAD6F28';
+    var TITLE_FONT  = 'FFFFFFFF';
+    var BORDER_THIN = { style: 'thin', color: { argb: 'FFD8D2C4' } };
+    var BORDER_GOLD = { style: 'medium', color: { argb: 'FFAD6F28' } };
+    var thinBox = { top: BORDER_THIN, bottom: BORDER_THIN, left: BORDER_THIN, right: BORDER_THIN };
+
+    var ZONE_COLORS = {
+      low: { fill: 'FFFBE4E3', font: 'FFB23A33' },
+      mid: { fill: 'FFFBEECB', font: 'FFA66E15' },
+      hit: { fill: 'FFDCF2E7', font: 'FF15794F' }
+    };
+    var ZONE_LABELS = {
+      low: '🔻 Cần đẩy mạnh',
+      mid: '📊 Đang tiến',
+      hit: '🏆 Đạt target'
+    };
+
+    function styleTitleCell(ws, r, c){
+      var cell = ws.getCell(cellAddr(r, c));
+      cell.font = { bold: true, size: 15, color: { argb: TITLE_FONT } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: TITLE_FILL } };
+      cell.alignment = { vertical: 'middle', horizontal: 'left' };
+      cell.border = { top: BORDER_GOLD, bottom: BORDER_GOLD, left: BORDER_GOLD, right: BORDER_GOLD };
+    }
+    function styleHeaderRow(ws, r, colCount){
       for (var c = 0; c < colCount; c++){
-        var addr = XLSX.utils.encode_cell({ r: row, c: c });
-        styleCell(ws, addr, {
-          font: { bold: true, color: { rgb: HEADER_FONT }, sz: 11 },
-          fill: { patternType: 'solid', fgColor: { rgb: HEADER_FILL } },
-          alignment: { vertical: 'center', horizontal: c === 0 ? 'left' : 'center' },
-          border: thinBox
-        });
+        var cell = ws.getCell(cellAddr(r, c));
+        cell.font = { bold: true, size: 11, color: { argb: HEADER_FONT } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: HEADER_FILL } };
+        cell.alignment = { vertical: 'middle', horizontal: c === 0 ? 'left' : 'center' };
+        cell.border = { top: BORDER_THIN, left: BORDER_THIN, right: BORDER_THIN, bottom: BORDER_GOLD };
       }
     }
-    function titleRowStyle(ws, addr){
-      styleCell(ws, addr, {
-        font: { bold: true, sz: 13, color: { rgb: '6E4519' } },
-        fill: { patternType: 'solid', fgColor: { rgb: TITLE_FILL } },
-        alignment: { vertical: 'center', horizontal: 'left' }
-      });
-    }
-    function dataBorders(ws, r0, r1, colCount){
+    function borderRange(ws, r0, r1, colCount){
       for (var r = r0; r <= r1; r++){
         for (var c = 0; c < colCount; c++){
-          var addr = XLSX.utils.encode_cell({ r: r, c: c });
-          if (ws[addr]) ws[addr].s = Object.assign({}, ws[addr].s, { border: thinBox });
+          ws.getCell(cellAddr(r, c)).border = thinBox;
         }
       }
     }
-    function zebraBand(ws, r0, r1, cols, skipCol){
+    function zebraBand(ws, r0, r1, cols){
       for (var r = r0; r <= r1; r++){
-        var band = (r - r0) % 2 === 0 ? 'FFFFFF' : 'FBF6EC';
+        var band = (r - r0) % 2 === 0 ? 'FFFFFFFF' : 'FFFBF6EC';
         cols.forEach(function(c){
-          if (c === skipCol) return;
-          var addr = XLSX.utils.encode_cell({ r: r, c: c });
-          if (ws[addr]) ws[addr].s = Object.assign({}, ws[addr].s, { fill: { patternType: 'solid', fgColor: { rgb: band } } });
+          ws.getCell(cellAddr(r, c)).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: band } };
         });
       }
     }
-    var ZONE_COLORS = {
-      low: { fill: 'FBE4E3', font: 'B23A33' },
-      mid: { fill: 'FBEECB', font: 'A66E15' },
-      hit: { fill: 'DCF2E7', font: '15794F' }
-    };
-    function pctZoneStyle(ws, addr, pctFraction){
-      var pct = pctFraction === null || pctFraction === undefined ? null : pctFraction * 100;
+    function zoneStyleCell(ws, r, c, pct, align){
       var z = zoneOf(pct);
-      var c = ZONE_COLORS[z];
-      styleCell(ws, addr, Object.assign({}, ws[addr] ? ws[addr].s : {}, {
-        font: { bold: true, color: { rgb: c.font }, sz: 11 },
-        fill: { patternType: 'solid', fgColor: { rgb: c.fill } },
-        alignment: { horizontal: 'center' },
-        border: thinBox
-      }));
+      var col = ZONE_COLORS[z];
+      var cell = ws.getCell(cellAddr(r, c));
+      cell.font = { bold: true, size: 11, color: { argb: col.font } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: col.fill } };
+      cell.border = thinBox;
+      cell.alignment = { horizontal: align || 'center' };
+      return z;
     }
 
     // ---------------- Sheet 1: Doanh Thu Realtime ----------------
     if (state.section1){
       var t = state.section1.totals;
+      var ws1 = workbook.addWorksheet('Doanh Thu Realtime');
+      ws1.columns = [{ width: 26 }, { width: 16 }];
+      ws1.mergeCells('A1:B1');
+      ws1.getCell('A1').value = 'BÁO CÁO DOANH THU REALTIME — ' + storeName;
+      styleTitleCell(ws1, 0, 0);
+      ws1.getRow(1).height = 26;
+
+      var labels1 = ['Chỉ tiêu', 'Giá trị'];
+      ws1.getCell('A3').value = labels1[0];
+      ws1.getCell('B3').value = labels1[1];
+      styleHeaderRow(ws1, 2, 2);
+
       var rows1 = [
-        ['BÁO CÁO DOANH THU REALTIME — ' + storeName],
-        [],
-        ['Chỉ tiêu', 'Giá trị'],
-        ['SL Realtime', t.slRealtime],
-        ['DT Realtime (QĐ)', t.dtRealtimeQD],
-        ['Target Ngày (QĐ)', t.targetNgayQD],
-        ['% HT Target Ngày (QĐ)', t.pctHTQD === null ? null : t.pctHTQD / 100],
-        ['DT Trả Chậm', t.dtTraCham],
-        ['Tỷ Trọng Trả Chậm', t.tyTrongTraCham === null ? null : t.tyTrongTraCham / 100]
+        ['SL Realtime', t.slRealtime, '#,##0.00'],
+        ['DT Realtime (QĐ)', t.dtRealtimeQD, '#,##0.00'],
+        ['Target Ngày (QĐ)', t.targetNgayQD, '#,##0.00'],
+        ['% HT Target Ngày (QĐ)', t.pctHTQD === null ? null : t.pctHTQD / 100, '0.00%'],
+        ['DT Trả Chậm', t.dtTraCham, '#,##0.00'],
+        ['Tỷ Trọng Trả Chậm', t.tyTrongTraCham === null ? null : t.tyTrongTraCham / 100, '0.00%']
       ];
-      var ws1 = XLSX.utils.aoa_to_sheet(rows1);
-      ws1['!cols'] = [{ wch: 26 }, { wch: 16 }];
-      ws1['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
-      // number formats
-      ['B4','B5','B6','B8'].forEach(function(addr){ if (ws1[addr]) ws1[addr].z = '#,##0.00'; });
-      ['B7','B9'].forEach(function(addr){ if (ws1[addr]) ws1[addr].z = '0.00%'; });
-      titleRowStyle(ws1, 'A1');
-      headerRowStyle(ws1, 2, 2);
-      dataBorders(ws1, 3, 8, 2);
-      zebraBand(ws1, 3, 8, [0,1]);
-      pctZoneStyle(ws1, 'B7', t.pctHTQD === null ? null : t.pctHTQD / 100);
-      ws1['B7'].z = '0.00%';
-      styleCell(ws1, 'A8', { font: { bold: true, color: { rgb: 'B23A33' } }, border: thinBox });
-      styleCell(ws1, 'B8', { font: { bold: true, color: { rgb: 'B23A33' } }, fill: { patternType:'solid', fgColor:{ rgb:'FDEDEC' } }, border: thinBox, alignment:{horizontal:'center'} });
-      ws1['B8'].z = '#,##0.00';
-      XLSX.utils.book_append_sheet(wb, ws1, 'Doanh Thu Realtime');
+      rows1.forEach(function(row, i){
+        var r = 3 + i; // 0-indexed row (Excel row r+1)
+        ws1.getCell(cellAddr(r, 0)).value = row[0];
+        ws1.getCell(cellAddr(r, 1)).value = row[1];
+        ws1.getCell(cellAddr(r, 1)).numFmt = row[2];
+      });
+      borderRange(ws1, 3, 8, 2);
+      zebraBand(ws1, 3, 8, [0, 1]);
+      zoneStyleCell(ws1, 6, 1, t.pctHTQD); // % HT Target Ngày row
+      // DT Trả Chậm row (index 7) gets a coral accent
+      ws1.getCell(cellAddr(7, 0)).font = { bold: true, color: { argb: 'FFB23A33' } };
+      ws1.getCell(cellAddr(7, 1)).font = { bold: true, color: { argb: 'FFB23A33' } };
+      ws1.getCell(cellAddr(7, 1)).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDEDEC' } };
+      ws1.getCell(cellAddr(7, 1)).alignment = { horizontal: 'center' };
     }
 
     // ---------------- Sheet 2: Ngành Hàng Thi Đua ----------------
     if (state.section2){
       var items = state.section2.items;
-      var header2 = ['Ngành hàng', 'Loại', 'Giá trị Realtime', 'Target Ngày', '% Hoàn Thành', 'Xếp hạng'];
-      var rows2 = [
-        ['NGÀNH HÀNG THI ĐUA REALTIME — ' + storeName + ' (' + items.length + ' ngành hàng)'],
-        [],
-        header2
-      ].concat(items.map(function(it){
-        return [it.name, it.valueType, it.value, it.target, it.pctHT === null ? null : it.pctHT / 100, it.rank];
-      }));
-      var ws2 = XLSX.utils.aoa_to_sheet(rows2);
-      ws2['!cols'] = [{ wch: 38 }, { wch: 8 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 10 }];
-      ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }];
+      var ws2 = workbook.addWorksheet('Nganh Hang Thi Dua');
+      ws2.columns = [{ width: 38 }, { width: 8 }, { width: 16 }, { width: 14 }, { width: 14 }, { width: 10 }, { width: 20 }];
+      ws2.mergeCells('A1:G1');
+      ws2.getCell('A1').value = 'NGÀNH HÀNG THI ĐUA REALTIME — ' + storeName + ' (' + items.length + ' ngành hàng)';
+      styleTitleCell(ws2, 0, 0);
+      ws2.getRow(1).height = 26;
+
+      var header2 = ['Ngành hàng', 'Loại', 'Giá trị Realtime', 'Target Ngày', '% Hoàn Thành', 'Xếp hạng', 'Trạng thái'];
+      header2.forEach(function(h, c){ ws2.getCell(cellAddr(2, c)).value = h; });
+      styleHeaderRow(ws2, 2, 7);
+
       var lastRow = 2 + items.length; // 0-indexed last data row
-      for (var r = 3; r <= lastRow; r++){
-        var addrC = XLSX.utils.encode_cell({ r: r, c: 2 });
-        var addrD = XLSX.utils.encode_cell({ r: r, c: 3 });
-        var addrE = XLSX.utils.encode_cell({ r: r, c: 4 });
-        if (ws2[addrC]) ws2[addrC].z = '#,##0.00';
-        if (ws2[addrD]) ws2[addrD].z = '#,##0.00';
-        if (ws2[addrE]) ws2[addrE].z = '0.00%';
-        pctZoneStyle(ws2, addrE, items[r-3].pctHT === null ? null : items[r-3].pctHT / 100);
+      items.forEach(function(it, i){
+        var r = 3 + i;
+        ws2.getCell(cellAddr(r, 0)).value = it.name;
+        ws2.getCell(cellAddr(r, 1)).value = it.valueType;
+        ws2.getCell(cellAddr(r, 2)).value = it.value;
+        ws2.getCell(cellAddr(r, 2)).numFmt = '#,##0.00';
+        ws2.getCell(cellAddr(r, 3)).value = it.target;
+        ws2.getCell(cellAddr(r, 3)).numFmt = '#,##0.00';
+        var pctFraction = it.pctHT === null ? null : it.pctHT / 100;
+        ws2.getCell(cellAddr(r, 4)).value = pctFraction;
+        ws2.getCell(cellAddr(r, 4)).numFmt = '0.00%';
+        zoneStyleCell(ws2, r, 4, it.pctHT);
+        ws2.getCell(cellAddr(r, 5)).value = it.rank;
+        ws2.getCell(cellAddr(r, 6)).value = ZONE_LABELS[zoneOf(it.pctHT)];
+        zoneStyleCell(ws2, r, 6, it.pctHT, 'left');
+      });
+      borderRange(ws2, 3, lastRow, 7);
+      zebraBand(ws2, 3, lastRow, [0, 1, 2, 3, 5]);
+      ws2.autoFilter = 'A3:G' + (lastRow + 1);
+
+      // ---- Summary block appended after the table ----
+      var hitCount = 0, midCount = 0, lowCount = 0;
+      items.forEach(function(it){
+        var z = zoneOf(it.pctHT);
+        if (z === 'hit') hitCount++; else if (z === 'mid') midCount++; else lowCount++;
+      });
+      var sTitleRow = lastRow + 2;
+      var sHitRow = lastRow + 3;
+      var sMidRow = lastRow + 4;
+      var sLowRow = lastRow + 5;
+
+      var titleCell = ws2.getCell(cellAddr(sTitleRow, 0));
+      titleCell.value = '📋 TỔNG KẾT HIỆU QUẢ NGÀNH HÀNG';
+      titleCell.font = { bold: true, size: 12, color: { argb: 'FF6E4519' } };
+
+      function summaryPair(r, label, count, colors){
+        var c0 = ws2.getCell(cellAddr(r, 0));
+        c0.value = label;
+        c0.font = { bold: true, color: { argb: colors.font } };
+        c0.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.fill } };
+        c0.border = thinBox;
+        var c1 = ws2.getCell(cellAddr(r, 1));
+        c1.value = count;
+        c1.font = { bold: true, size: 13, color: { argb: colors.font } };
+        c1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colors.fill } };
+        c1.border = thinBox;
+        c1.alignment = { horizontal: 'center' };
       }
-      zebraBand(ws2, 3, lastRow, [0,1,2,3,5], null);
-      titleRowStyle(ws2, 'A1');
-      headerRowStyle(ws2, 2, 6);
-      dataBorders(ws2, 3, lastRow, 6);
-      ws2['!autofilter'] = { ref: 'A3:F' + (lastRow + 1) };
-      XLSX.utils.book_append_sheet(wb, ws2, 'Nganh Hang Thi Dua');
+      summaryPair(sHitRow, ZONE_LABELS.hit + ' (≥100%)', hitCount, ZONE_COLORS.hit);
+      summaryPair(sMidRow, ZONE_LABELS.mid + ' (70-99%)', midCount, ZONE_COLORS.mid);
+      summaryPair(sLowRow, ZONE_LABELS.low + ' (<70%)', lowCount, ZONE_COLORS.low);
     }
 
     var safeName = storeName.replace(/[^a-zA-Z0-9À-ỹ]+/g, '_').slice(0, 40);
     var d = new Date();
     var stamp = d.getFullYear() + '' + String(d.getMonth()+1).padStart(2,'0') + '' + String(d.getDate()).padStart(2,'0') + '_' + String(d.getHours()).padStart(2,'0') + String(d.getMinutes()).padStart(2,'0');
-    XLSX.writeFile(wb, 'RT_' + safeName + '_' + stamp + '.xlsx', { cellStyles: true });
-    msg.textContent = 'Đã xuất file Excel.';
-    msg.className = 'feed-msg ok';
-  }
+    var filename = 'RT_' + safeName + '_' + stamp + '.xlsx';
 
-  // ============================================================
-  // Screenshot dashboard (html2canvas)
-  // ============================================================
+    try {
+      var buffer = await workbook.xlsx.writeBuffer();
+      var blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      var url = window.URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      msg.textContent = 'Đã xuất file Excel.';
+      msg.className = 'feed-msg ok';
+    } catch (e) {
+      msg.textContent = 'Xuất file Excel thất bại, thử lại.';
+      msg.className = 'feed-msg err';
+    }
+  }
   function doScreenshot(){
     var msg = document.getElementById('feedMsg');
     if (!state.section1 && !state.section2){
